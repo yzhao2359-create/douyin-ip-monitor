@@ -1,7 +1,23 @@
 {
-  "generated_at": "2026-12-10 10:31:44",
-  "count": 2,
+  "generated_at": "2026-12-10 13:15:51",
+  "count": 3,
   "records": [
+    {
+      "id": 3,
+      "checked_at": "2026-12-10T13:15:51",
+      "name": "洋洋",
+      "sec_uid": "https://www.douyin.com/user/MS4wLjABAAAA4hxoX4D06HJy9S8WEKvtO4xWUg_EaH5PBdU2MnyWdsOaeQ_4ctRtl3sRMOZHoY_b?from_tab_name=main",
+      "url": "https://www.douyin.com/user/MS4wLjABAAAA4hxoX4D06HJy9S8WEKvtO4xWUg_EaH5PBdU2MnyWdsOaeQ_4ctRtl3sRMOZHoY_b?from_tab_name=main",
+      "location": "河北",
+      "followers": 543,
+      "followings": 18,
+      "likes": 1864,
+      "status": "normal",
+      "change_summary": null,
+      "screenshot": null,
+      "api_candidates": "",
+      "error": null
+    },
     {
       "id": 2,
       "checked_at": "2026-12-10T10:31:44",
