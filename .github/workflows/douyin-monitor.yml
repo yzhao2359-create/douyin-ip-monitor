@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 15
     env:
       PYTHONUNBUFFERED: "1"
+      TZ: Asia/Shanghai
       DOUYIN_STORAGE_STATE: ${{ secrets.DOUYIN_STORAGE_STATE }}
       BARK_DEVICE_KEY: ${{ secrets.BARK_DEVICE_KEY }}
       BARK_SERVER: ${{ secrets.BARK_SERVER }}
