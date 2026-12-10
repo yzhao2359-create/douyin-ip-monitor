@@ -259,6 +259,46 @@ def validate_url(url: str) -> None:
         raise ValueError(f"出于安全考虑只允许 douyin.com 域名，收到: {host or url}")
 
 
+async def dismiss_save_login_dialog(page: Page) -> None:
+    """关闭抖音的「是否保存登录信息？」弹窗。
+
+    只点「取消」，不点「保存」，避免改变登录态；弹窗不存在时静默跳过。
+    """
+    try:
+        body_text = await page.locator("body").inner_text(timeout=3000)
+    except Exception:
+        return
+    if "是否保存登录信息" not in body_text:
+        return
+    for selector in ('button:has-text("取消")', 'text=取消'):
+        try:
+            locator = page.locator(selector).first
+            await locator.wait_for(state="visible", timeout=1500)
+            await locator.click(timeout=2000)
+            await page.wait_for_timeout(500)
+            return
+        except Exception:
+            continue
+    try:
+        await page.keyboard.press("Escape")
+        await page.wait_for_timeout(300)
+    except Exception:
+        pass
+
+
+async def wait_for_profile_ready(page: Page, timeout_ms: int = 20000) -> bool:
+    """等主页资料区真正出现，避免把空白首页或加载中的页面截下来。"""
+    try:
+        await page.wait_for_function(
+            "() => { const t = document.body ? document.body.innerText : ''; "
+            "return t.includes('粉丝') && t.includes('获赞'); }",
+            timeout=timeout_ms,
+        )
+        return True
+    except Exception:
+        return False
+
+
 async def check_one(
     context: Any,
     user: dict[str, Any],
@@ -292,11 +332,32 @@ async def check_one(
     install_response_hook(page, candidates, count_candidates)
     try:
         await page.goto(url, wait_until="domcontentloaded", timeout=int(cfg.get("page_timeout_ms", 60000)))
-        await page.wait_for_timeout(random.randint(2500, 5000))
+        await page.wait_for_timeout(random.randint(1800, 3000))
+        await dismiss_save_login_dialog(page)
+
+        profile_timeout = int(cfg.get("profile_wait_timeout_ms", 20000))
+        ready = await wait_for_profile_ready(page, profile_timeout)
+        if not ready:
+            log.warning("用户 %s 主页资料区未就绪，尝试刷新一次", name)
+            try:
+                await page.reload(
+                    wait_until="domcontentloaded",
+                    timeout=int(cfg.get("page_timeout_ms", 60000)),
+                )
+                await page.wait_for_timeout(random.randint(2000, 3500))
+                await dismiss_save_login_dialog(page)
+                ready = await wait_for_profile_ready(page, profile_timeout)
+            except Exception:
+                log.exception("用户 %s 刷新等待主页失败", name)
+
         # 轻度滚动，触发页面懒加载；不模拟高频点击等行为
         for _ in range(2):
             await page.mouse.wheel(0, random.randint(600, 1200))
             await page.wait_for_timeout(random.randint(800, 1600))
+        await page.evaluate("window.scrollTo(0, 0)")
+        await page.wait_for_timeout(800)
+        await dismiss_save_login_dialog(page)
+
         dom_location, dom_counts = await extract_from_dom(page)
         result["api_candidates"] = [f"{p}={v}" for p, v in candidates[:10]]
         result["location"] = dom_location or (candidates[0][1] if candidates else None)
@@ -306,7 +367,7 @@ async def check_one(
         if not result["location"]:
             log.warning("用户 %s 未获取到公开展示的属地（可能未显示或页面结构变化）", name)
 
-        # 非正常时截图留证（页面仍打开，直接截）
+        # 非正常时截图留证（先关弹窗、回到页首，确认资料区可见再截）
         if cfg.get("screenshot_on_change", True):
             status, _ = evaluate_status(last, result)
             if status == "abnormal":
@@ -315,9 +376,15 @@ async def check_one(
                 safe = re.sub(r"[^A-Za-z0-9_-]", "", str(result["sec_uid"]))[-24:] or "user"
                 filename = f"{safe}_{stamp}.png"
                 try:
-                    await page.screenshot(path=str(SCREENSHOT_DIR / filename), full_page=True)
-                    result["screenshot"] = filename
-                    log.info("用户 %s 非正常，已截图: %s", name, filename)
+                    await page.evaluate("window.scrollTo(0, 0)")
+                    await page.wait_for_timeout(500)
+                    await dismiss_save_login_dialog(page)
+                    if not await wait_for_profile_ready(page, 5000):
+                        log.warning("用户 %s 截图前页面未就绪，跳过空白截图", name)
+                    else:
+                        await page.screenshot(path=str(SCREENSHOT_DIR / filename), full_page=True)
+                        result["screenshot"] = filename
+                        log.info("用户 %s 非正常，已截图: %s", name, filename)
                 except Exception:
                     log.exception("用户 %s 截图失败", name)
     except Exception as exc:
