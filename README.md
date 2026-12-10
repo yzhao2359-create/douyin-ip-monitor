@@ -93,9 +93,10 @@ python monitor.py           # 常驻运行，按配置间隔定时检查
 传统云函数（腾讯云 SCF、阿里云 FC）更适合短请求，不是长期跑 Playwright 浏览器的理想方案：免费额度通常只覆盖新用户前几个月，浏览器内核和数据持久化都要额外处理，而且云函数出口 IP 更容易触发抖音风控。当前仓库内置了一套 GitHub Actions 方案：
 
 - 公开仓库使用标准 GitHub-hosted runner **免费**；私有仓库会消耗账户每月 Actions 额度，长期每 5 分钟跑不建议用私有仓库。
-- 定时工作流最短 5 分钟一次；GitHub 官方说明高负载时可能延迟，因此这不是严格实时。
-- 数据保存在仓库里：`data/records.db`、`screenshots/`、`docs/index.html`，每轮自动提交，不需要额外数据库。
-- `docs/` 可直接用 GitHub Pages 展示，手机也能打开。
+- 不依赖 GitHub 原生定时器：工作流启动后会连续运行约 5 小时 45 分钟，每 5 分钟抓取一次；启动时先把下一轮工作流排进队列，当前轮结束后自动接上，形成 24 小时循环。
+- 运行时数据放在独立的 `runtime` 分支：`data/records.db`、`screenshots/`、`index.html`、`data.json`；该分支每轮用提交修正（amend）后强推，避免每天产生几百条历史提交。
+- GitHub Pages 直接使用 `runtime` 分支根目录，手机打开同一个链接即可查看。
+- 因为 GitHub 原生 `schedule` 在新仓库可能长期不触发，这套方案改用“工作流自己排队下一轮”的方式，不再等待 cron。
 
 ### 首次配置
 
@@ -114,15 +115,17 @@ python monitor.py           # 常驻运行，按配置间隔定时检查
      ```
      注意：运行产生的数据库和报告会提交到仓库；公开仓库里不要监控不希望公开的账号。
    - `DOUYIN_CONFIG_JSON`：可选，用于覆盖任意配置项。
-4. 打开 `Actions` 页，确认 `Douyin Monitor` 工作流已启用，先点一次 `Run workflow` 手动验证。
-5. 第一次成功后，到 `Settings → Pages`，Source 选择 `Deploy from a branch`，Branch 选 `main` / `/docs`。之后手机打开 GitHub Pages 链接即可查看报告。
+4. 打开 `Actions` 页，确认 `Douyin Monitor Loop` 已启用，点一次 `Run workflow`。它会立即抓取一次，并把下一轮排进队列。
+5. 到 `Settings → Pages`，Source 选择 `Deploy from a branch`，Branch 选 `runtime` / `/`。之后手机打开 GitHub Pages 链接即可查看报告。
+6. 想暂停监控时，在 `Actions` 里选择 `Douyin Monitor Loop`，点 `Disable workflow`，并取消当前正在运行的任务。
 
 ### GitHub Actions 方案的限制
 
 - 公开仓库里的数据库、截图和报告文件是公开的；里面只应放公开账号的公开信息，不要放私密账号或凭据。
 - 登录态 Cookie 会过期；失效后在电脑上重新双击 `login.bat`，再更新 `DOUYIN_STORAGE_STATE` Secret。
 - GitHub Actions 的 IP 是数据中心 IP，和当前线上沙箱一样可能被抖音触发滑块或验证码；若频繁出现登录失效，需要降低频率或换网络环境更好的常驻服务器。
-- 公开仓库如果连续 60 天没有任何活动，定时任务会被 GitHub 自动暂停；本项目每轮都会提交数据库，正常运行时会保持活动。
+- 这是一条长时间运行的自续期任务，不是 GitHub 原生 cron；如果队列中的下一轮意外丢失，需要手动点一次 `Run workflow` 重新接上。
+- `runtime` 分支每 5 分钟强推一次，GitHub Pages 会随之重新构建；频繁构建可能带来几分钟延迟。
 
 ## 部署到线上服务器
 
