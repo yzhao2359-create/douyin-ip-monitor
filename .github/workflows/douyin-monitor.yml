@@ -2,9 +2,8 @@ name: Douyin Monitor
 
 on:
   schedule:
-    # 每 5 分钟一次；跳过整点，降低 GitHub 排队延迟概率。
-    - cron: '2-59/5 * * * *'
-      timezone: Asia/Shanghai
+    # GitHub 的 cron 使用 UTC；中国时区为 UTC+8，分钟数不受影响。
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
