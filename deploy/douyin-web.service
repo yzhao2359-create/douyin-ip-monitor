@@ -1,0 +1,16 @@
+[Unit]
+Description=Douyin public IP-location monitor (Web UI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/douyin-ip-monitor
+ExecStart=/opt/douyin-ip-monitor/venv/bin/python web_app.py
+Restart=on-failure
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

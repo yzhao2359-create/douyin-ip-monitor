@@ -1,0 +1,8 @@
+state/
+data/
+screenshots/
+logs/
+__pycache__/
+*.pyc
+venv/
+.venv/

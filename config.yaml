@@ -1,0 +1,51 @@
+# 抖音用户 IP 属地监控配置
+# 注意：本程序只采集平台公开展示的属地（省级/国家），不获取精确 IP。
+
+# 检查间隔（分钟）。5 分钟为较快频率，可能增加触发平台风控的概率，请自行权衡。
+check_interval_minutes: 5
+
+# 是否无界面运行。首次用 --login 登录时会强制打开浏览器，不受此项影响。
+headless: true
+
+# 页面加载超时（毫秒）
+page_timeout_ms: 60000
+
+# 检测到非正常（属地/粉丝/关注变更）时保存主页截图到 screenshots/ 目录
+screenshot_on_change: true
+
+# 两个用户之间的随机等待区间（秒），降低访问频率
+delay_between_users_seconds: [5, 12]
+
+# 文件路径（相对于项目根目录）
+browser_state: state/browser_state.json
+db_path: data/records.db
+
+# 需要监控的用户。sec_uid 可在用户主页 URL 中看到：douyin.com/user/<sec_uid>
+users:
+  - name: "洋洋"
+    # 基础用户：使用完整主页 URL 作为唯一标识，与已有历史记录保持一致
+    url: "https://www.douyin.com/user/MS4wLjABAAAA4hxoX4D06HJy9S8WEKvtO4xWUg_EaH5PBdU2MnyWdsOaeQ_4ctRtl3sRMOZHoY_b?from_tab_name=main"
+
+# 变化通知。不需要的渠道保持 enabled: false 即可。
+notify:
+  bark:
+    enabled: false
+    # iOS 安装 Bark App 后，复制推送 URL 里的设备 Key（形如 AbCdEfGh123）
+    device_key: "REPLACE_ME"
+    server: "https://api.day.app"   # 自建 Bark 服务器时改成自己的地址
+    group: "抖音属地监控"
+    sound: ""                        # 可选，如 "alarm"
+  email:
+    enabled: false
+    host: smtp.qq.com
+    port: 465
+    username: "your_name@qq.com"
+    password: "授权码"       # 建议使用邮箱授权码，不要填登录密码
+    to: "receiver@example.com"
+  wework:
+    enabled: false
+    webhook_url: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=REPLACE_ME"
+  telegram:
+    enabled: false
+    bot_token: "123456:ABC-DEF"
+    chat_id: "REPLACE_ME"

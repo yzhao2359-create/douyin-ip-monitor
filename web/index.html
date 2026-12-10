@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>抖音 IP 属地监控</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-dot"></span><span>属地监控</span></div>
+    <nav class="nav">
+      <button class="nav-item active" data-page="dashboard">总览</button>
+      <button class="nav-item" data-page="users">账号管理</button>
+      <button class="nav-item" data-page="history">历史记录</button>
+      <button class="nav-item" data-page="settings">系统设置</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="login-line"><span class="dot" id="loginDot"></span><span id="loginState">检测登录态…</span></div>
+      <button class="btn btn-ghost btn-block" id="btnLogin">登录管理</button>
+      <p class="side-note">仅监控平台公开展示的属地信息</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">总览</h1>
+        <p class="subtitle" id="pageSubtitle">平台公开展示的 IP 属地变化监控</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="check-status" id="checkStatus"></span>
+        <button class="btn btn-primary" id="btnCheckAll">立即检查全部</button>
+      </div>
+    </header>
+
+    <section class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">监控账号</div><div class="stat-value" id="statUsers">—</div></div>
+        <div class="stat-card"><div class="stat-label">累计检查</div><div class="stat-value" id="statChecks">—</div></div>
+        <div class="stat-card"><div class="stat-label">属地变更</div><div class="stat-value" id="statChanges">—</div></div>
+        <div class="stat-card"><div class="stat-label">登录状态</div><div class="stat-value stat-text" id="statLogin">—</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>最近检查</h2>
+          <button class="btn btn-ghost" id="btnRefresh">刷新</button>
+        </div>
+        <div id="recentList" class="recent-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>运行日志</h2><span class="muted">最近 120 行</span></div>
+        <pre id="logBox" class="log-box">加载中…</pre>
+      </div>
+    </section>
+
+    <section class="page" id="page-users">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>监控账号</h2>
+          <button class="btn btn-primary" id="btnAddUser">添加账号</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="userTable">
+            <thead><tr><th>备注名</th><th>当前属地</th><th>粉丝</th><th>关注</th><th>获赞</th><th>上次检查</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-history">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>历史记录</h2>
+          <select class="select" id="historyUser"></select>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-tab="records">检查记录</button>
+          <button class="tab" data-tab="changes">非正常记录</button>
+          <button class="tab" id="tabAbnormal" data-tab="abnormalOnly">只看非正常</button>
+        </div>
+        <div id="historyContent" class="history-content"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>运行参数</h2>
+          <button class="btn btn-primary" id="btnSaveSettings">保存设置</button>
+        </div>
+        <form id="settingsForm" class="form-grid">
+          <label class="field"><span>检查间隔（分钟）</span><input type="number" id="cfgInterval" min="1" value="5"></label>
+          <label class="field"><span>页面超时（毫秒）</span><input type="number" id="cfgTimeout" min="1000" step="1000" value="60000"></label>
+          <label class="field"><span>账号间隔最小（秒）</span><input type="number" id="cfgDelayMin" min="0" value="5"></label>
+          <label class="field"><span>账号间隔最大（秒）</span><input type="number" id="cfgDelayMax" min="0" value="12"></label>
+          <label class="field checkbox-field"><span>无界面运行</span><input type="checkbox" id="cfgHeadless" checked></label>
+
+          <div class="form-divider"></div>
+          <h3 class="form-section">Bark 推送（iOS）</h3>
+          <label class="field checkbox-field"><span>启用 Bark 推送</span><input type="checkbox" id="barkEnabled"></label>
+          <label class="field"><span>设备 Key</span><input type="text" id="barkKey" placeholder=" Bark App 推送 URL 中的 Key"></label>
+          <label class="field"><span>服务器地址</span><input type="text" id="barkServer" value="https://api.day.app"></label>
+          <label class="field"><span>分组</span><input type="text" id="barkGroup" value="抖音属地监控"></label>
+
+          <div class="form-divider"></div>
+          <h3 class="form-section">邮件通知</h3>
+          <label class="field checkbox-field"><span>启用邮件通知</span><input type="checkbox" id="mailEnabled"></label>
+          <label class="field"><span>SMTP 主机</span><input type="text" id="mailHost" value="smtp.qq.com"></label>
+          <label class="field"><span>端口</span><input type="number" id="mailPort" value="465"></label>
+          <label class="field"><span>发件邮箱</span><input type="text" id="mailUser"></label>
+          <label class="field"><span>授权码</span><input type="password" id="mailPass"></label>
+          <label class="field"><span>收件邮箱</span><input type="text" id="mailTo"></label>
+
+          <div class="form-divider"></div>
+          <h3 class="form-section">企业微信机器人</h3>
+          <label class="field checkbox-field"><span>启用企业微信</span><input type="checkbox" id="weworkEnabled"></label>
+          <label class="field field-wide"><span>Webhook URL</span><input type="text" id="weworkUrl"></label>
+
+          <div class="form-divider"></div>
+          <h3 class="form-section">Telegram</h3>
+          <label class="field checkbox-field"><span>启用 Telegram</span><input type="checkbox" id="tgEnabled"></label>
+          <label class="field"><span>Bot Token</span><input type="text" id="tgToken"></label>
+          <label class="field"><span>Chat ID</span><input type="text" id="tgChat"></label>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-nav">
+    <button class="nav-item active" data-page="dashboard">总览</button>
+    <button class="nav-item" data-page="users">账号</button>
+    <button class="nav-item" data-page="history">历史</button>
+    <button class="nav-item" data-page="settings">设置</button>
+    <button class="nav-item" data-action="login">登录</button>
+  </nav>
+</div>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">标题</h2>
+      <button class="icon-btn" id="modalClose">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
