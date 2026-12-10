@@ -270,20 +270,29 @@ async def dismiss_save_login_dialog(page: Page) -> None:
         return
     if "是否保存登录信息" not in body_text:
         return
+    clicked = False
     for selector in ('button:has-text("取消")', 'text=取消'):
         try:
             locator = page.locator(selector).first
             await locator.wait_for(state="visible", timeout=1500)
             await locator.click(timeout=2000)
-            await page.wait_for_timeout(500)
-            return
+            clicked = True
+            break
         except Exception:
             continue
+    if not clicked:
+        try:
+            await page.keyboard.press("Escape")
+        except Exception:
+            pass
     try:
-        await page.keyboard.press("Escape")
-        await page.wait_for_timeout(300)
+        await page.wait_for_function(
+            "() => !(document.body && document.body.innerText.includes('是否保存登录信息'))",
+            timeout=4000,
+        )
     except Exception:
         pass
+    await page.wait_for_timeout(500)
 
 
 async def wait_for_profile_ready(page: Page, timeout_ms: int = 20000) -> bool:
