@@ -40,8 +40,8 @@ _DATA_BASES = [
     f"https://cdn.jsdelivr.net/gh/{REPO}@{BRANCH}/",
 ]
 
-FRESH_SECONDS = 45      # 缓存比这新就直接用，不打扰上游
 STALE_SECONDS = 60      # 比这旧就先返回旧数据，同时后台异步刷新
+HARD_STALE_SECONDS = 120  # 比这旧就本次请求同步拉取，别让用户看到过期数据
 FETCH_TIMEOUT = 12
 SHOT_TIMEOUT = 7        # 截图给每个上游的时间更短，避免手机上等太久
 SHOT_BASES = _DATA_BASES[:3] + [_DATA_BASES[-1]]  # raw / 两个反代 / jsdelivr
@@ -226,13 +226,17 @@ class Handler(BaseHTTPRequestHandler):
         if "gzip" in (self.headers.get("Accept-Encoding") or "") and len(body) > 1024:
             payload = gzip.compress(body, 6)
             headers.append(("Content-Encoding", "gzip"))
-        self.send_response(status)
-        for key, value in headers:
-            self.send_header(key, value)
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(payload)
+        try:
+            self.send_response(status)
+            for key, value in headers:
+                self.send_header(key, value)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(payload)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            # 手机网络切换 / 用户中途关页面，正常现象，不当作错误
+            self.close_connection = True
 
     def _send_json(self, status: int, obj) -> None:
         body = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -273,9 +277,14 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, html, "text/html; charset=utf-8", "no-cache")
 
     def _serve_data(self):
+        age = _cache_age()
         if not DATA_FILE.exists():
             refresh_data(force=True)
-        elif _cache_age() > STALE_SECONDS:
+        elif age > HARD_STALE_SECONDS:
+            # 已经旧到不能糊弄用户了，这次请求就等它拉完（通常 1~3 秒）
+            refresh_data(force=True)
+        elif age > STALE_SECONDS:
+            # 略旧：先把旧数据发出去，后台悄悄刷新，下次轮询就是新的
             refresh_in_background()
 
         try:
