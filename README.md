@@ -127,6 +127,27 @@ python monitor.py           # 常驻运行，按配置间隔定时检查
 - 这是一条长时间运行的自续期任务，不是 GitHub 原生 cron；如果队列中的下一轮意外丢失，需要手动点一次 `Run workflow` 重新接上。
 - `runtime` 分支每 5 分钟强推一次，GitHub Pages 会随之重新构建；频繁构建可能带来几分钟延迟。
 
+## 国内镜像（GitHub Pages 打不开时用这个）
+
+GitHub Pages 的域名在国内经常被提示风险或直接打不开，所以 `mirror/` 是一套只做“中转 + 展示”的镜像服务，跑在 WorkBuddy 的托管沙箱里：
+
+- 采集完全不经过镜像，仍然由 GitHub Actions 每 5 分钟写一次 `runtime` 分支。
+- 镜像服务端去拉 `runtime` 分支的 `data.json` 和 `screenshots/`，按顺序试 `raw.githubusercontent.com` → `ghproxy.net` → `gh-proxy.com` → GitHub Pages → jsDelivr；浏览器只访问镜像域名，不直连 GitHub。
+- 拉到就写本地磁盘缓存；上游全部失败时继续展示上一次成功的数据，页面不会白屏。
+- 带 gzip：72 万字符的 `data.json` 压到约 12KB，手机流量友好。
+- 带新鲜度守卫：CDN 返回旧数据时不会覆盖掉缓存里更新的数据。
+- 页面每 60 秒自动拉一次，并显示“多少秒前同步”。
+
+本地运行：
+
+```bash
+cd mirror
+PORT=8899 python app.py
+# 打开 http://127.0.0.1:8899/
+```
+
+依赖只有 Python 标准库，不需要 `pip install`，可以直接部署到任意单端口 HTTP 平台。
+
 ## 部署到线上服务器
 
 ### Linux（systemd 常驻）

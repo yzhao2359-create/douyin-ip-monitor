@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1116">
+<title>抖音公开信息监控 · 国内镜像</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1116; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a; --text:#e8ebf2; --muted:#9aa4b7; --ok:#3ddc97; --bad:#ff5c5c; --warn:#ffb454; --blue:#6aa9ff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:26px 18px 60px; }
+  header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  h1 { margin:0 0 6px; font-size:24px; letter-spacing:.3px; }
+  .tag { display:inline-block; margin-left:8px; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; color:var(--blue); background:rgba(106,169,255,.14); vertical-align:middle; }
+  .sub { color:var(--muted); font-size:13px; line-height:1.75; }
+  .sub b { color:var(--text); font-weight:600; }
+  .live { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:7px 13px; white-space:nowrap; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 0 rgba(61,220,151,.6); animation:pulse 2.2s infinite; }
+  .dot.stale { background:var(--warn); animation:none; }
+  .dot.err { background:var(--bad); animation:none; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(61,220,151,.55)} 70%{box-shadow:0 0 0 7px rgba(61,220,151,0)} 100%{box-shadow:0 0 0 0 rgba(61,220,151,0)} }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:22px 0 16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:15px 16px; }
+  .card .label { color:var(--muted); font-size:12px; }
+  .card .value { margin-top:8px; font-size:22px; font-weight:700; letter-spacing:.3px; }
+  .card .value.sm { font-size:15px; font-weight:600; }
+  .toolbar { display:flex; gap:10px; align-items:center; margin:16px 0 12px; flex-wrap:wrap; }
+  button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 14px; cursor:pointer; font-size:13px; font-family:inherit; transition:.15s; }
+  button:hover { border-color:#3a4150; }
+  button.active { border-color:var(--blue); color:var(--blue); background:rgba(106,169,255,.08); }
+  input { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 12px; min-width:230px; outline:none; font-size:13px; font-family:inherit; }
+  input:focus { border-color:var(--blue); }
+  .hint { margin-left:auto; font-size:12px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  th,td { padding:12px 10px; text-align:left; font-size:13px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; background:var(--panel2); font-size:12px; letter-spacing:.4px; }
+  tbody tr:last-child td { border-bottom:0; }
+  tbody tr:hover { background:rgba(255,255,255,.02); }
+  .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .badge.ok { color:var(--ok); background:rgba(61,220,151,.12); }
+  .badge.bad { color:var(--bad); background:rgba(255,92,92,.13); }
+  .badge.warn { color:var(--warn); background:rgba(255,180,84,.12); }
+  .muted { color:var(--muted); }
+  .change { color:var(--warn); max-width:260px; word-break:break-all; }
+  .change.none { color:var(--muted); }
+  a { color:var(--blue); text-decoration:none; }
+  .empty { padding:32px; text-align:center; color:var(--muted); }
+  .notice { margin:16px 0 0; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,180,84,.35); background:rgba(255,180,84,.08); color:var(--warn); font-size:13px; line-height:1.7; display:none; }
+  .notice.show { display:block; }
+  footer { margin-top:20px; color:var(--muted); font-size:12px; line-height:1.8; }
+  footer code { color:#c4ccdb; background:var(--panel2); padding:1px 6px; border-radius:5px; font-size:11px; }
+  @media (max-width:760px) {
+    .wrap { padding:18px 12px 48px; }
+    h1 { font-size:20px; }
+    .cards { grid-template-columns:repeat(2,1fr); gap:10px; }
+    .card .value { font-size:19px; }
+    .live { padding:6px 11px; }
+    input { min-width:0; flex:1 1 140px; }
+    .hint { display:none; }
+    table, thead, tbody, tr, th, td { display:block; width:100%; }
+    thead { display:none; }
+    table { border:0; background:transparent; }
+    tbody tr { background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; padding:10px 4px; }
+    td { border:0; padding:5px 10px; display:flex; justify-content:space-between; gap:12px; font-size:13px; }
+    td::before { content:attr(data-label); color:var(--muted); flex:0 0 58px; font-size:12px; }
+    .change { max-width:none; text-align:right; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>抖音公开信息监控<span class="tag">国内镜像</span></h1>
+      <div class="sub">
+        监控账号的属地 / 粉丝 / 关注 / 获赞，发现变化时标记为<b>非正常</b>并截图留证。<br>
+        采集仍在 GitHub Actions 上每 5 分钟跑一次，本页只做数据中转与展示。
+        数据时间：<b id="gen">加载中…</b>
+      </div>
+    </div>
+    <div class="live"><span class="dot" id="dot"></span><span id="liveText">同步中</span></div>
+  </header>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="toolbar">
+    <button id="all" class="active">全部记录</button>
+    <button id="abnormal">只看非正常</button>
+    <input id="search" placeholder="搜索账号 / 属地 / 变更内容">
+    <button id="refresh">刷新</button>
+    <span class="hint" id="hint"></span>
+  </div>
+
+  <div class="notice" id="notice"></div>
+
+  <table>
+    <thead><tr><th>时间</th><th>账号</th><th>状态</th><th>属地</th><th>粉丝</th><th>关注</th><th>获赞</th><th>变更</th><th>截图</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="9" class="empty">正在加载数据…</td></tr></tbody>
+  </table>
+
+  <footer>
+    页面自动 60 秒刷新一次；数据拉不到时继续显示上一次成功的结果，不会白屏。<br>
+    采集由 GitHub Actions 驱动，同一时间只跑一份，实际间隔可能因调度略有延迟。
+  </footer>
+</div>
+
+<script>
+let RECORDS = [];
+let META = {};
+let mode = 'all';
+let loading = false;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n) => {
+  if (n === null || n === undefined || n === '') return '—';
+  const v = Number(n);
+  if (!Number.isFinite(v)) return String(n);
+  if (v >= 100000000) return (v / 100000000).toFixed(1).replace(/\.0$/, '') + '亿';
+  if (v >= 10000) return (v / 10000).toFixed(1).replace(/\.0$/, '') + '万';
+  return String(v);
+};
+const badge = (r) => {
+  if (r.status === 'abnormal') return '<span class="badge bad">非正常</span>';
+  if (r.status === 'error' || r.error) return '<span class="badge warn">异常</span>';
+  return '<span class="badge ok">正常</span>';
+};
+const shot = (name) => name
+  ? `<a href="/api/shot/${encodeURIComponent(name)}" target="_blank" rel="noopener">查看</a>`
+  : '<span class="muted">—</span>';
+
+function ago(seconds) {
+  if (seconds === null || seconds === undefined) return '';
+  if (seconds < 60) return `${seconds} 秒前同步`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟前同步`;
+  return `${Math.floor(seconds / 3600)} 小时前同步`;
+}
+
+function paintMeta() {
+  const gen = META.generated_at || '—';
+  $('gen').textContent = gen;
+  const age = META.cache_age_seconds;
+  const dot = $('dot');
+  dot.className = 'dot';
+  if (age !== null && age !== undefined && age > 900) dot.classList.add('stale');
+  $('liveText').textContent = age === null || age === undefined
+    ? '已连接'
+    : (age > 900 ? `数据偏旧 · ${ago(age)}` : ago(age));
+  $('hint').textContent = age === null || age === undefined ? '' : ago(age);
+  const stale = age !== null && age !== undefined && age > 1200;
+  const notice = $('notice');
+  if (stale) {
+    notice.classList.add('show');
+    notice.textContent = `镜像已 ${ago(age)} 未取到新数据，上游采集可能中断。下面展示的是最后一次成功同步的内容。`;
+  } else {
+    notice.classList.remove('show');
+  }
+}
+
+function render() {
+  const q = $('search').value.trim().toLowerCase();
+  const list = RECORDS.filter(r => {
+    if (mode === 'abnormal' && r.status !== 'abnormal') return false;
+    if (!q) return true;
+    return [r.name, r.location, r.change_summary].join(' ').toLowerCase().includes(q);
+  });
+  const abnormal = RECORDS.filter(r => r.status === 'abnormal').length;
+  const errors = RECORDS.filter(r => r.status === 'error' || r.error).length;
+  const last = RECORDS[0] || {};
+  $('cards').innerHTML = `
+    <div class="card"><div class="label">记录总数</div><div class="value">${RECORDS.length}</div></div>
+    <div class="card"><div class="label">非正常变更</div><div class="value" style="color:var(--bad)">${abnormal}</div></div>
+    <div class="card"><div class="label">抓取异常</div><div class="value" style="color:var(--warn)">${errors}</div></div>
+    <div class="card"><div class="label">最近一次采集</div><div class="value sm">${esc((last.checked_at || '—').replace('T', ' '))}</div></div>`;
+  $('rows').innerHTML = list.length ? list.map(r => `
+    <tr>
+      <td data-label="时间">${esc((r.checked_at || '').replace('T', ' '))}</td>
+      <td data-label="账号">${esc(r.name || '—')}</td>
+      <td data-label="状态">${badge(r)}</td>
+      <td data-label="属地">${esc(r.location || '—')}</td>
+      <td data-label="粉丝">${fmt(r.followers)}</td>
+      <td data-label="关注">${fmt(r.followings)}</td>
+      <td data-label="获赞">${fmt(r.likes)}</td>
+      <td data-label="变更"><div class="change${r.change_summary ? '' : ' none'}">${esc(r.change_summary || '—')}</div></td>
+      <td data-label="截图">${shot(r.screenshot)}</td>
+    </tr>`).join('') : '<tr><td colspan="9" class="empty">暂无匹配记录</td></tr>';
+}
+
+async function load(showLoading) {
+  if (loading) return;
+  loading = true;
+  if (showLoading) $('liveText').textContent = '同步中';
+  try {
+    const resp = await fetch('/api/data', { cache: 'no-store' });
+    const data = await resp.json();
+    if (!resp.ok || data.error) throw new Error(data.detail || data.error || '加载失败');
+    RECORDS = data.records || [];
+    META = Object.assign({ generated_at: data.generated_at }, data.mirror || {});
+    paintMeta();
+    render();
+  } catch (err) {
+    if (!RECORDS.length) {
+      $('rows').innerHTML = `<tr><td colspan="9" class="empty">数据加载失败：${esc(err.message)}<br>请稍后点「刷新」重试</td></tr>`;
+      $('dot').className = 'dot err';
+      $('liveText').textContent = '连接失败';
+    }
+  } finally {
+    loading = false;
+  }
+}
+
+$('all').onclick = () => { mode = 'all'; $('all').classList.add('active'); $('abnormal').classList.remove('active'); render(); };
+$('abnormal').onclick = () => { mode = 'abnormal'; $('abnormal').classList.add('active'); $('all').classList.remove('active'); render(); };
+$('search').oninput = render;
+$('refresh').onclick = () => load(true);
+
+load(true);
+setInterval(() => load(false), 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
+</script>
+</body>
+</html>
